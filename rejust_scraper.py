@@ -129,8 +129,10 @@ def _extract_cards(driver) -> list[dict]:
             "stadiu": stadiu,
             "solutie": solutie,
             "rezumat": rezumat,
+            "tip_document": "",
             "cuvinte_cheie": [],
             "url_sursa": href,
+            "sursa": "rejust.ro",
         })
 
     return results

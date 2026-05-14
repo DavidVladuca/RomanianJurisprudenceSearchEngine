@@ -7,82 +7,56 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      padding: 0;
-      background: #f9f9f9;
-      color: #222;
-      display: flex;
-      min-height: 100vh;
+      font-family: Arial, sans-serif; margin: 0; padding: 0;
+      background: #f9f9f9; color: #222;
+      display: flex; min-height: 100vh;
     }
-
-    /* Sidebar */
     #sidebar {
-      width: 220px;
-      min-width: 220px;
-      background: #1a1a4e;
-      color: #ccc;
-      padding: 24px 14px;
-      font-size: 0.85rem;
+      width: 220px; min-width: 220px;
+      background: #1a1a4e; color: #ccc;
+      padding: 24px 14px; font-size: 0.85rem;
     }
     #sidebar h2 {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #aaa;
-      margin: 0 0 12px 0;
+      font-size: 0.8rem; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #aaa; margin: 0 0 12px 0;
     }
     #sidebar ul { list-style: none; margin: 0; padding: 0; }
     #sidebar li { margin-bottom: 8px; }
     #sidebar a {
-      color: #ccc;
-      text-decoration: none;
-      display: block;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: #ccc; text-decoration: none; display: block;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     #sidebar a:hover { color: #fff; }
     #sidebar .meta { font-size: 0.75rem; color: #888; }
 
-    /* Main */
-    #main {
-      flex: 1;
-      padding: 40px 32px;
-      max-width: 860px;
-    }
-    h1 { font-size: 1.6rem; margin-bottom: 24px; color: #1a1a4e; }
-    form { display: flex; gap: 8px; margin-bottom: 24px; }
-    input[type="text"] {
+    #main { flex: 1; padding: 40px 32px; max-width: 860px; }
+    h1 { font-size: 1.6rem; margin-bottom: 16px; color: #1a1a4e; }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .search-row input[type="text"] {
       flex: 1; padding: 10px 14px; font-size: 1rem;
       border: 1px solid #bbb; border-radius: 4px;
     }
+    .search-row select {
+      padding: 10px 8px; border: 1px solid #bbb;
+      border-radius: 4px; font-size: 0.95rem;
+    }
+    .source-row { display: flex; gap: 16px; margin-bottom: 20px; font-size: 0.9rem; }
+    .source-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: #444; }
     .btn {
       padding: 10px 22px; font-size: 1rem;
       background: #1a1a4e; color: #fff;
       border: none; border-radius: 4px; cursor: pointer;
-      text-decoration: none; display: inline-block;
     }
     .btn:hover { background: #2e2e7a; }
-    .btn-outline {
-      background: transparent; color: #1a1a4e;
-      border: 1px solid #1a1a4e;
-    }
-    .btn-outline:hover { background: #eef; }
 
-    /* Loading bar */
     #loading { display: none; margin-bottom: 20px; }
     #loading p { font-size: 0.9rem; color: #555; margin-bottom: 6px; }
     .progress-track { background: #ddd; border-radius: 4px; height: 10px; overflow: hidden; }
-    .progress-fill {
-      height: 100%; width: 0%; background: #1a1a4e;
-      border-radius: 4px; transition: width 0.5s ease;
-    }
+    .progress-fill { height: 100%; width: 0%; background: #1a1a4e; border-radius: 4px; transition: width 0.5s ease; }
 
     .total { font-size: 0.95rem; margin-bottom: 6px; color: #555; }
-    .cache-info {
-      font-size: 0.8rem; color: #888; margin-bottom: 14px;
-    }
+    .cache-info { font-size: 0.8rem; color: #888; margin-bottom: 14px; }
     .error { color: #c00; font-size: 0.95rem; margin-bottom: 12px; }
     .no-results { color: #555; font-size: 0.95rem; }
 
@@ -90,9 +64,17 @@
       background: #fff; border: 1px solid #ddd; border-radius: 6px;
       padding: 14px 16px; margin-bottom: 12px;
     }
-    .card-title { font-weight: bold; font-size: 1rem; margin-bottom: 6px; }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .card-title { font-weight: bold; font-size: 1rem; }
     .card-title a { color: #1a1a4e; text-decoration: none; }
     .card-title a:hover { text-decoration: underline; }
+    .badge {
+      font-size: 0.7rem; padding: 2px 7px; border-radius: 10px;
+      white-space: nowrap; flex-shrink: 0; margin-top: 2px;
+      font-weight: normal;
+    }
+    .badge-rejust { background: #e8eaf6; color: #3949ab; }
+    .badge-jurisp { background: #e8f5e9; color: #2e7d32; }
     .card-meta { font-size: 0.85rem; color: #555; margin-bottom: 4px; }
     .card-excerpt {
       font-size: 0.85rem; color: #444; font-style: italic;
@@ -125,18 +107,29 @@
     <h1>Căutare Jurisprudență</h1>
 
     <form action="/cauta" method="get" id="search-form">
-      <input type="text" name="q" value="{{ query }}"
-        placeholder="Introduceți un termen (ex: viol, furt...)" autofocus>
-      <select name="max_results" title="Număr maxim de rezultate" style="padding:10px 8px;border:1px solid #bbb;border-radius:4px;font-size:0.95rem;">
-        {% for opt in result_options %}
-        <option value="{{ opt }}" {% if opt == max_results %}selected{% endif %}>{{ opt }} rezultate</option>
+      <div class="search-row">
+        <input type="text" name="q" value="{{ query }}"
+          placeholder="Introduceți un termen (ex: viol, furt...)" autofocus>
+        <select name="max_results">
+          {% for opt in result_options %}
+          <option value="{{ opt }}" {% if opt == max_results %}selected{% endif %}>{{ opt }} rezultate</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn">Caută</button>
+      </div>
+      <div class="source-row">
+        {% for src in all_sources %}
+        <label>
+          <input type="checkbox" name="sources" value="{{ src }}"
+            {% if src in sources %}checked{% endif %}>
+          {{ src }}
+        </label>
         {% endfor %}
-      </select>
-      <button type="submit" class="btn">Caută</button>
+      </div>
     </form>
 
     <div id="loading">
-      <p id="loading-msg">Se caută... (~30 secunde)</p>
+      <p id="loading-msg">Se caută...</p>
       <div class="progress-track">
         <div class="progress-fill" id="progress-fill"></div>
       </div>
@@ -149,20 +142,29 @@
       {% if results %}
         <p class="total">{{ total }} rezultate găsite pentru &laquo;{{ query }}&raquo;</p>
         <p class="cache-info">
-          {% if cached_at %}
-            Rezultate din cache &mdash; actualizat la {{ cached_at | replace("T", " ") | truncate(16, end="") }} UTC.
-          {% else %}
-            Rezultate proaspete.
-          {% endif %}
-          <a href="/cauta?q={{ query | urlencode }}&refresh=1">Reîmprospătează</a>
+          {% if cached_at %}Rezultate din cache &mdash; actualizat la {{ cached_at | replace("T", " ") | truncate(16, end="") }} UTC.
+          {% else %}Rezultate proaspete.{% endif %}
+          <a href="/cauta?q={{ query | urlencode }}&refresh=1{% for s in sources %}&sources={{ s }}{% endfor %}">Reîmprospătează</a>
         </p>
 
         {% for doc in results %}
         <div class="card">
-          <div class="card-title">
-            <a href="{{ doc.url_sursa }}" target="_blank">{{ doc.titlu | highlight(query) }}</a>
+          <div class="card-header">
+            <div class="card-title">
+              <a href="{{ doc.url_sursa }}" target="_blank">{{ doc.titlu | highlight(query) }}</a>
+            </div>
+            {% if doc.sursa == "rejust.ro" %}
+              <span class="badge badge-rejust">rejust.ro</span>
+            {% elif doc.sursa == "jurisprudenta.com" %}
+              <span class="badge badge-jurisp">jurisprudenta.com</span>
+            {% endif %}
           </div>
-          {% if doc.obiect %}
+          {% if doc.tip_document %}
+            <div class="card-meta">Tip: {{ doc.tip_document }}{% if doc.data %} &mdash; {{ doc.data }}{% endif %}</div>
+          {% elif doc.instanta %}
+            <div class="card-meta">{{ doc.instanta }}{% if doc.data %} &mdash; {{ doc.data }}{% endif %}</div>
+          {% endif %}
+          {% if doc.obiect and doc.obiect != doc.titlu %}
             <div class="card-meta">Obiect: {{ doc.obiect | highlight(query) }}</div>
           {% endif %}
           {% if doc.stadiu %}
@@ -182,39 +184,41 @@
   </div>
 
   <script>
-    document.getElementById('search-form').addEventListener('submit', async function (e) {
+    document.getElementById('search-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       const form = this;
       const q = form.querySelector('input[name="q"]').value.trim();
       const maxR = parseInt(form.querySelector('select[name="max_results"]').value) || 20;
+      const checkedSources = [...form.querySelectorAll('input[name="sources"]:checked')].map(c => c.value);
+      const hasRejust = checkedSources.includes('rejust.ro');
       const fill = document.getElementById('progress-fill');
       const msg = document.getElementById('loading-msg');
 
       document.getElementById('loading').style.display = 'block';
 
-      // ~15s base + 12s per extra 20 results beyond the first 20
       const extraPages = Math.max(0, Math.ceil((maxR - 20) / 20));
-      let estimated = 15 + extraPages * 12;
+      let estimated = hasRejust ? (15 + extraPages * 12) : 5;
 
       try {
-        const res = await fetch('/cache-check?q=' + encodeURIComponent(q));
+        const params = new URLSearchParams({ q });
+        checkedSources.forEach(s => params.append('sources', s));
+        const res = await fetch('/cache-check?' + params);
         const data = await res.json();
         if (data.cached) estimated = 3;
-      } catch (_) {}
+      } catch(_) {}
 
       msg.textContent = estimated <= 3
         ? 'Se încarcă din cache...'
-        : 'Se caută pe rejust.ro... (~' + estimated + ' secunde)';
+        : 'Se caută... (~' + estimated + ' secunde)';
 
       let elapsed = 0;
-      const interval = setInterval(function () {
+      setInterval(function() {
         elapsed += 0.5;
-        const pct = Math.min(95, (elapsed / estimated) * 100);
-        fill.style.width = pct + '%';
+        fill.style.width = Math.min(95, (elapsed / estimated) * 100) + '%';
         if (estimated > 3) {
-          const remaining = Math.max(0, Math.round(estimated - elapsed));
-          msg.textContent = remaining > 0
-            ? 'Se caută pe rejust.ro... (~' + remaining + ' secunde rămase)'
+          const rem = Math.max(0, Math.round(estimated - elapsed));
+          msg.textContent = rem > 0
+            ? 'Se caută... (~' + rem + ' secunde rămase)'
             : 'Se procesează răspunsul...';
         }
       }, 500);
@@ -222,27 +226,24 @@
       form.submit();
     });
 
-    document.querySelectorAll('a[href*="refresh=1"]').forEach(function (link) {
-      link.addEventListener('click', function (e) {
+    document.querySelectorAll('a[href*="refresh=1"]').forEach(function(link) {
+      link.addEventListener('click', function(e) {
         e.preventDefault();
         const href = this.href;
         const fill = document.getElementById('progress-fill');
         const msg = document.getElementById('loading-msg');
         document.getElementById('loading').style.display = 'block';
-
         const estimated = 30;
-        msg.textContent = 'Se reîmprospătează de pe rejust.ro... (~' + estimated + ' secunde)';
-
+        msg.textContent = 'Se reîmprospătează... (~' + estimated + ' secunde)';
         let elapsed = 0;
-        setInterval(function () {
+        setInterval(function() {
           elapsed += 0.5;
           fill.style.width = Math.min(95, (elapsed / estimated) * 100) + '%';
-          const remaining = Math.max(0, Math.round(estimated - elapsed));
-          msg.textContent = remaining > 0
-            ? 'Se reîmprospătează de pe rejust.ro... (~' + remaining + ' secunde rămase)'
+          const rem = Math.max(0, Math.round(estimated - elapsed));
+          msg.textContent = rem > 0
+            ? 'Se reîmprospătează... (~' + rem + ' secunde rămase)'
             : 'Se procesează răspunsul...';
         }, 500);
-
         window.location.href = href;
       });
     });
