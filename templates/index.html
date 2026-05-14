@@ -5,250 +5,585 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Căutare Jurisprudență</title>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --navy: #0f172a;
+      --navy-mid: #1e293b;
+      --navy-light: #334155;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-glow: rgba(99,102,241,0.25);
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --sidebar-w: 260px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
     body {
-      font-family: Arial, sans-serif; margin: 0; padding: 0;
-      background: #f9f9f9; color: #222;
-      display: flex; min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
+
+    /* ── Scroll progress bar ── */
+    #scroll-progress {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      z-index: 1000;
+      transition: width 0.1s linear;
+      border-radius: 0 2px 2px 0;
+    }
+
+    /* ── Sidebar ── */
     #sidebar {
-      width: 220px; min-width: 220px;
-      background: #1a1a4e; color: #ccc;
-      padding: 24px 14px; font-size: 0.85rem;
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: linear-gradient(180deg, var(--navy) 0%, var(--navy-mid) 100%);
+      color: #94a3b8;
+      padding: 32px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
+
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .sidebar-logo-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+    .sidebar-logo-text { font-size: 0.85rem; font-weight: 600; color: #e2e8f0; line-height: 1.3; }
+    .sidebar-logo-sub { font-size: 0.7rem; color: #64748b; font-weight: 400; }
+
     #sidebar h2 {
-      font-size: 0.8rem; text-transform: uppercase;
-      letter-spacing: 0.08em; color: #aaa; margin: 0 0 12px 0;
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: #475569; margin-bottom: 10px; padding-left: 4px;
     }
-    #sidebar ul { list-style: none; margin: 0; padding: 0; }
-    #sidebar li { margin-bottom: 8px; }
-    #sidebar a {
-      color: #ccc; text-decoration: none; display: block;
+    #sidebar ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+    #sidebar li a {
+      display: flex; align-items: center; gap: 8px;
+      color: #94a3b8; text-decoration: none;
+      padding: 8px 10px; border-radius: var(--radius-sm);
+      font-size: 0.82rem; transition: all 0.2s ease;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #sidebar a:hover { color: #fff; }
-    #sidebar .meta { font-size: 0.75rem; color: #888; }
-
-    #main { flex: 1; padding: 40px 32px; max-width: 860px; }
-    h1 { font-size: 1.6rem; margin-bottom: 16px; color: #1a1a4e; }
-
-    .search-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
-    .search-row input[type="text"] {
-      flex: 1; padding: 10px 14px; font-size: 1rem;
-      border: 1px solid #bbb; border-radius: 4px;
+    #sidebar li a:hover {
+      background: rgba(255,255,255,0.06);
+      color: #e2e8f0;
+      transform: translateX(3px);
     }
-    .search-row select {
-      padding: 10px 8px; border: 1px solid #bbb;
-      border-radius: 4px; font-size: 0.95rem;
+    #sidebar li a::before {
+      content: ''; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--accent); flex-shrink: 0; opacity: 0.6;
+      transition: opacity 0.2s, transform 0.2s;
     }
-    .source-row { display: flex; gap: 16px; margin-bottom: 20px; font-size: 0.9rem; }
-    .source-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: #444; }
-    .btn {
-      padding: 10px 22px; font-size: 1rem;
-      background: #1a1a4e; color: #fff;
-      border: none; border-radius: 4px; cursor: pointer;
+    #sidebar li a:hover::before { opacity: 1; transform: scale(1.3); }
+    .sidebar-meta { font-size: 0.7rem; color: #475569; padding-left: 23px; margin-top: 1px; }
+
+    /* ── Main ── */
+    #main { flex: 1; padding: 40px 48px; max-width: 900px; }
+
+    /* ── Header ── */
+    .header {
+      margin-bottom: 36px;
+      animation: slideDown 0.5s ease both;
     }
-    .btn:hover { background: #2e2e7a; }
+    .header h1 {
+      font-size: 2rem; font-weight: 700; color: var(--navy);
+      letter-spacing: -0.02em; line-height: 1.2;
+    }
+    .header h1 span {
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p { font-size: 0.9rem; color: var(--text-muted); margin-top: 6px; }
 
-    #loading { display: none; margin-bottom: 20px; }
-    #loading p { font-size: 0.9rem; color: #555; margin-bottom: 6px; }
-    .progress-track { background: #ddd; border-radius: 4px; height: 10px; overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: #1a1a4e; border-radius: 4px; transition: width 0.5s ease; }
+    /* ── Search card ── */
+    .search-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+      margin-bottom: 32px;
+      animation: slideDown 0.5s ease 0.1s both;
+    }
 
-    .total { font-size: 0.95rem; margin-bottom: 6px; color: #555; }
-    .cache-info { font-size: 0.8rem; color: #888; margin-bottom: 14px; }
-    .error { color: #c00; font-size: 0.95rem; margin-bottom: 12px; }
-    .no-results { color: #555; font-size: 0.95rem; }
+    .search-row {
+      display: flex; gap: 10px; align-items: stretch; margin-bottom: 14px;
+    }
 
+    .search-input-wrap {
+      flex: 1; position: relative;
+    }
+    .search-input-wrap input {
+      width: 100%; padding: 12px 16px 12px 44px;
+      font-size: 0.95rem; border: 2px solid var(--border);
+      border-radius: var(--radius-sm); background: var(--bg);
+      color: var(--text); outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+    }
+    .search-input-wrap input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-glow);
+      background: #fff;
+    }
+    .search-input-wrap .icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); font-size: 1rem; pointer-events: none;
+      transition: color 0.25s;
+    }
+    .search-input-wrap input:focus ~ .icon { color: var(--accent); }
+
+    .search-select {
+      padding: 0 14px; font-size: 0.85rem;
+      border: 2px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg); color: var(--text); outline: none;
+      cursor: pointer; transition: border-color 0.25s, box-shadow 0.25s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+      padding-right: 30px;
+    }
+    .search-select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+
+    .btn-search {
+      padding: 0 24px; font-size: 0.9rem; font-weight: 600;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #fff; border: none; border-radius: var(--radius-sm);
+      cursor: pointer; white-space: nowrap;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 12px var(--accent-glow);
+      letter-spacing: 0.01em;
+    }
+    .btn-search:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-glow); }
+    .btn-search:active { transform: translateY(0); }
+
+    .source-row {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .source-check {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 12px 5px 8px;
+      border: 1.5px solid var(--border); border-radius: 20px;
+      cursor: pointer; font-size: 0.8rem; color: var(--text-muted);
+      transition: all 0.2s ease; user-select: none; background: var(--bg);
+    }
+    .source-check:has(input:checked) {
+      border-color: var(--accent); background: rgba(99,102,241,0.06);
+      color: var(--accent); font-weight: 600;
+    }
+    .source-check input { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+
+    /* ── Loading ── */
+    #loading {
+      display: none; background: var(--card-bg);
+      border-radius: var(--radius); padding: 24px;
+      box-shadow: var(--shadow-md); border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    #loading p { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.8s linear infinite; flex-shrink: 0;
+    }
+    .progress-track {
+      height: 6px; background: var(--border); border-radius: 99px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      border-radius: 99px;
+      transition: width 0.5s ease;
+      position: relative;
+    }
+    .progress-fill::after {
+      content: ''; position: absolute; right: 0; top: 0; bottom: 0;
+      width: 30px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+      animation: shimmer 1.2s ease infinite;
+    }
+
+    /* ── Meta bar ── */
+    .meta-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; animation: fadeIn 0.4s ease both;
+    }
+    .meta-bar .total {
+      font-size: 0.9rem; font-weight: 600; color: var(--navy);
+    }
+    .meta-bar .total span { color: var(--accent); }
+    .cache-info { font-size: 0.75rem; color: var(--text-muted); }
+    .cache-info a {
+      color: var(--accent); text-decoration: none; font-weight: 500;
+      padding: 3px 8px; border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .cache-info a:hover { background: rgba(99,102,241,0.08); }
+
+    .error-box {
+      background: #fef2f2; border: 1px solid #fecaca;
+      border-radius: var(--radius); padding: 16px 20px;
+      color: #dc2626; font-size: 0.88rem; margin-bottom: 20px;
+      animation: fadeIn 0.3s ease both;
+    }
+
+    .no-results {
+      text-align: center; padding: 60px 20px;
+      color: var(--text-muted); font-size: 0.95rem;
+      animation: fadeIn 0.4s ease both;
+    }
+    .no-results .icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.4; }
+
+    /* ── Result cards ── */
     .card {
-      background: #fff; border: 1px solid #ddd; border-radius: 6px;
-      padding: 14px 16px; margin-bottom: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      position: relative; overflow: hidden;
+      opacity: 0; transform: translateY(20px);
     }
-    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-    .card-title { font-weight: bold; font-size: 1rem; }
-    .card-title a { color: #1a1a4e; text-decoration: none; }
-    .card-title a:hover { text-decoration: underline; }
+    .card.visible {
+      opacity: 1; transform: translateY(0);
+      transition: opacity 0.4s ease, transform 0.4s ease,
+                  box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 3px; background: linear-gradient(180deg, var(--accent), #a78bfa);
+      transform: scaleY(0); transform-origin: bottom;
+      transition: transform 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lg);
+      border-color: rgba(99,102,241,0.2);
+    }
+    .card:hover::before { transform: scaleY(1); }
+
+    .card-header {
+      display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 12px; margin-bottom: 10px;
+    }
+    .card-title { font-weight: 600; font-size: 0.95rem; line-height: 1.4; }
+    .card-title a {
+      color: var(--navy); text-decoration: none;
+      transition: color 0.2s;
+    }
+    .card-title a:hover { color: var(--accent); }
+
     .badge {
-      font-size: 0.7rem; padding: 2px 7px; border-radius: 10px;
-      white-space: nowrap; flex-shrink: 0; margin-top: 2px;
-      font-weight: normal;
+      font-size: 0.65rem; padding: 3px 9px; border-radius: 20px;
+      white-space: nowrap; flex-shrink: 0; font-weight: 600;
+      letter-spacing: 0.03em; text-transform: uppercase;
+      transition: transform 0.2s, box-shadow 0.2s;
     }
-    .badge-rejust { background: #e8eaf6; color: #3949ab; }
-    .badge-jurisp { background: #e8f5e9; color: #2e7d32; }
-    .badge-portal { background: #fff3e0; color: #e65100; }
-    .card-meta { font-size: 0.85rem; color: #555; margin-bottom: 4px; }
+    .badge:hover { transform: scale(1.05); }
+    .badge-rejust  { background: #eef2ff; color: #4338ca; }
+    .badge-jurisp  { background: #f0fdf4; color: #16a34a; }
+    .badge-portal  { background: #fff7ed; color: #c2410c; }
+
+    .card-meta {
+      font-size: 0.8rem; color: var(--text-muted);
+      margin-bottom: 5px; display: flex; align-items: center; gap: 6px;
+    }
+    .card-meta::before {
+      content: ''; width: 4px; height: 4px; border-radius: 50%;
+      background: var(--border); flex-shrink: 0;
+    }
     .card-excerpt {
-      font-size: 0.85rem; color: #444; font-style: italic;
-      margin-top: 8px; border-left: 3px solid #ccc; padding-left: 10px;
+      font-size: 0.8rem; color: #475569; font-style: italic;
+      margin-top: 10px; padding: 10px 14px;
+      background: #f8fafc; border-radius: var(--radius-sm);
+      border-left: 3px solid var(--accent);
+      line-height: 1.5;
     }
-    .card-link { font-size: 0.85rem; margin-top: 8px; }
-    .card-link a { color: #1a1a4e; }
-    mark { background: #fff176; padding: 0 1px; border-radius: 2px; }
+    .card-footer {
+      margin-top: 12px; display: flex; justify-content: flex-end;
+    }
+    .card-link {
+      font-size: 0.78rem; font-weight: 600; color: var(--accent);
+      text-decoration: none; padding: 5px 12px;
+      border: 1.5px solid rgba(99,102,241,0.25);
+      border-radius: 20px;
+      transition: all 0.2s ease;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .card-link:hover {
+      background: var(--accent); color: #fff;
+      border-color: var(--accent);
+      transform: translateX(2px);
+    }
+
+    mark { background: #fef9c3; padding: 0 2px; border-radius: 2px; color: inherit; }
+
+    /* ── Keyframes ── */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(300%); }
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
   </style>
 </head>
 <body>
 
+  <div id="scroll-progress"></div>
+
+  <!-- ── Sidebar ── -->
   <div id="sidebar">
-    <h2>Căutări recente</h2>
-    {% if recent %}
-    <ul>
-      {% for s in recent %}
-      <li>
-        <a href="/cauta?q={{ s.query | urlencode }}" title="{{ s.query }}">{{ s.query }}</a>
-        <span class="meta">{{ s.result_count }} rezultate</span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p style="color:#888;">Nicio căutare încă.</p>
-    {% endif %}
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">⚖</div>
+      <div>
+        <div class="sidebar-logo-text">JurisFilter</div>
+        <div class="sidebar-logo-sub">Căutare jurisprudență</div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Căutări recente</h2>
+      {% if recent %}
+      <ul>
+        {% for s in recent %}
+        <li>
+          <a href="/cauta?q={{ s.query | urlencode }}" title="{{ s.query }}">{{ s.query }}</a>
+          <div class="sidebar-meta">{{ s.result_count }} rezultate</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="font-size:0.78rem;color:#475569;padding:4px;">Nicio căutare încă.</p>
+      {% endif %}
+    </div>
   </div>
 
+  <!-- ── Main ── -->
   <div id="main">
-    <h1>Căutare Jurisprudență</h1>
+    <div class="header">
+      <h1>Căutare <span>Jurisprudență</span></h1>
+      <p>Caută în timp real prin rejust.ro, jurisprudenta.com și portal.just.ro</p>
+    </div>
 
-    <form action="/cauta" method="get" id="search-form">
-      <div class="search-row">
-        <input type="text" name="q" value="{{ query }}"
-          placeholder="Introduceți un termen (ex: viol, furt...)" autofocus>
-        <select name="max_results">
-          {% for opt in result_options %}
-          <option value="{{ opt }}" {% if opt == max_results %}selected{% endif %}>{{ opt }} rezultate</option>
+    <div class="search-card">
+      <form action="/cauta" method="get" id="search-form">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <input type="text" name="q" value="{{ query }}"
+              placeholder="Introduceți un termen: viol, furt, trafic..." autofocus>
+            <span class="icon">🔍</span>
+          </div>
+          <select name="max_results" class="search-select">
+            {% for opt in result_options %}
+            <option value="{{ opt }}" {% if opt == max_results %}selected{% endif %}>{{ opt }} rezultate</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn-search">Caută</button>
+        </div>
+        <div class="source-row">
+          {% for src in all_sources %}
+          <label class="source-check">
+            <input type="checkbox" name="sources" value="{{ src }}"
+              {% if src in sources %}checked{% endif %}>
+            {{ src }}
+          </label>
           {% endfor %}
-        </select>
-        <button type="submit" class="btn">Caută</button>
-      </div>
-      <div class="source-row">
-        {% for src in all_sources %}
-        <label>
-          <input type="checkbox" name="sources" value="{{ src }}"
-            {% if src in sources %}checked{% endif %}>
-          {{ src }}
-        </label>
-        {% endfor %}
-      </div>
-    </form>
+        </div>
+      </form>
+    </div>
 
+    <!-- Loading -->
     <div id="loading">
-      <p id="loading-msg">Se caută...</p>
+      <p><span class="spinner"></span><span id="loading-msg">Se caută...</span></p>
       <div class="progress-track">
         <div class="progress-fill" id="progress-fill"></div>
       </div>
     </div>
 
     {% if error %}
-      <p class="error">Eroare la căutare: {{ error }}</p>
+    <div class="error-box">⚠ Eroare la căutare: {{ error }}</div>
 
     {% elif query %}
       {% if results %}
-        <p class="total">{{ total }} rezultate găsite pentru &laquo;{{ query }}&raquo;</p>
-        <p class="cache-info">
-          {% if cached_at %}Rezultate din cache &mdash; actualizat la {{ cached_at | replace("T", " ") | truncate(16, end="") }} UTC.
-          {% else %}Rezultate proaspete.{% endif %}
-          <a href="/cauta?q={{ query | urlencode }}&refresh=1{% for s in sources %}&sources={{ s }}{% endfor %}">Reîmprospătează</a>
-        </p>
-
-        {% for doc in results %}
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">
-              <a href="{{ doc.url_sursa }}" target="_blank">{{ doc.titlu | highlight(query) }}</a>
-            </div>
-            {% if doc.sursa == "rejust.ro" %}
-              <span class="badge badge-rejust">rejust.ro</span>
-            {% elif doc.sursa == "jurisprudenta.com" %}
-              <span class="badge badge-jurisp">jurisprudenta.com</span>
-            {% elif doc.sursa == "portal.just.ro" %}
-              <span class="badge badge-portal">portal.just.ro</span>
-            {% endif %}
-          </div>
-          {% if doc.tip_document %}
-            <div class="card-meta">Tip: {{ doc.tip_document }}{% if doc.data %} &mdash; {{ doc.data }}{% endif %}</div>
-          {% elif doc.instanta %}
-            <div class="card-meta">{{ doc.instanta }}{% if doc.data %} &mdash; {{ doc.data }}{% endif %}</div>
-          {% endif %}
-          {% if doc.obiect and doc.obiect != doc.titlu %}
-            <div class="card-meta">Obiect: {{ doc.obiect | highlight(query) }}</div>
-          {% endif %}
-          {% if doc.stadiu %}
-            <div class="card-meta">Stadiu: {{ doc.stadiu }}{% if doc.solutie %} &mdash; {{ doc.solutie }}{% endif %}</div>
-          {% endif %}
-          {% if doc.rezumat %}
-            <div class="card-excerpt">{{ doc.rezumat | highlight(query) }}</div>
-          {% endif %}
-          <div class="card-link"><a href="{{ doc.url_sursa }}" target="_blank">Deschide sursa &rarr;</a></div>
+      <div class="meta-bar">
+        <div class="total"><span>{{ total }}</span> rezultate pentru „{{ query }}"</div>
+        <div class="cache-info">
+          {% if cached_at %}Din cache · {{ cached_at | replace("T"," ") | truncate(16,end="") }} UTC ·{% else %}Rezultate proaspete ·{% endif %}
+          <a href="/cauta?q={{ query | urlencode }}&refresh=1{% for s in sources %}&sources={{ s }}{% endfor %}">↺ Reîmprospătează</a>
         </div>
-        {% endfor %}
+      </div>
+
+      {% if is_truncated %}
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 16px;margin-bottom:16px;font-size:0.8rem;color:#92400e;display:flex;align-items:center;gap:8px;animation:fadeIn 0.4s ease both;">
+        <span>⚠</span>
+        <span>Rezultatele sunt din cache și sunt mai puține decât cele solicitate ({{ total }} din {{ max_results }}). Sursele pot să nu aibă mai multe rezultate disponibile, sau încercați <a href="/cauta?q={{ query | urlencode }}&refresh=1{% for s in sources %}&sources={{ s }}{% endfor %}" style="color:#b45309;font-weight:600;">Reîmprospătează</a> pentru a verifica.</span>
+      </div>
+      {% endif %}
+
+      {% for doc in results %}
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <a href="{{ doc.url_sursa }}" target="_blank">{{ doc.titlu | highlight(query) }}</a>
+          </div>
+          {% if doc.sursa == "rejust.ro" %}
+            <span class="badge badge-rejust">rejust.ro</span>
+          {% elif doc.sursa == "jurisprudenta.com" %}
+            <span class="badge badge-jurisp">jurisprudenta.com</span>
+          {% elif doc.sursa == "portal.just.ro" %}
+            <span class="badge badge-portal">portal.just.ro</span>
+          {% endif %}
+        </div>
+
+        {% if doc.tip_document and doc.instanta %}
+          <div class="card-meta">{{ doc.tip_document }} — {{ doc.instanta }}{% if doc.data %} · {{ doc.data }}{% endif %}</div>
+        {% elif doc.instanta %}
+          <div class="card-meta">{{ doc.instanta }}{% if doc.data %} · {{ doc.data }}{% endif %}</div>
+        {% elif doc.data %}
+          <div class="card-meta">{{ doc.data }}</div>
+        {% endif %}
+
+        {% if doc.obiect and doc.obiect != doc.titlu %}
+          <div class="card-meta">{{ doc.obiect | highlight(query) }}</div>
+        {% endif %}
+        {% if doc.stadiu %}
+          <div class="card-meta">{{ doc.stadiu }}{% if doc.solutie %} · {{ doc.solutie }}{% endif %}</div>
+        {% endif %}
+        {% if doc.rezumat %}
+          <div class="card-excerpt">{{ doc.rezumat | highlight(query) }}</div>
+        {% endif %}
+
+        <div class="card-footer">
+          <a href="{{ doc.url_sursa }}" target="_blank" class="card-link">Deschide sursa →</a>
+        </div>
+      </div>
+      {% endfor %}
 
       {% else %}
-        <p class="no-results">Nu s-au găsit rezultate pentru &laquo;{{ query }}&raquo;.</p>
+      <div class="no-results">
+        <div class="icon">🔎</div>
+        <div>Nu s-au găsit rezultate pentru <strong>„{{ query }}"</strong>.</div>
+        <div style="margin-top:6px;font-size:0.82rem;">Încercați un alt termen sau selectați mai multe surse.</div>
+      </div>
       {% endif %}
     {% endif %}
   </div>
 
   <script>
+    // ── Scroll progress bar ──
+    window.addEventListener('scroll', () => {
+      const doc = document.documentElement;
+      const pct = (doc.scrollTop / (doc.scrollHeight - doc.clientHeight)) * 100;
+      document.getElementById('scroll-progress').style.width = pct + '%';
+    });
+
+    // ── Intersection Observer: animate cards on scroll ──
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), i * 60);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+    document.querySelectorAll('.card').forEach(card => observer.observe(card));
+
+    // ── Smart loading bar ──
     document.getElementById('search-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       const form = this;
       const q = form.querySelector('input[name="q"]').value.trim();
       const maxR = parseInt(form.querySelector('select[name="max_results"]').value) || 20;
-      const checkedSources = [...form.querySelectorAll('input[name="sources"]:checked')].map(c => c.value);
-      const hasRejust = checkedSources.includes('rejust.ro');
-      const fill = document.getElementById('progress-fill');
-      const msg = document.getElementById('loading-msg');
+      const checked = [...form.querySelectorAll('input[name="sources"]:checked')].map(c => c.value);
+      const hasRejust = checked.includes('rejust.ro');
+      const hasJurisp = checked.includes('jurisprudenta.com');
 
       document.getElementById('loading').style.display = 'block';
 
       const extraPages = Math.max(0, Math.ceil((maxR - 20) / 20));
-      const hasJurisp = checkedSources.includes('jurisprudenta.com');
       let estimated = hasRejust ? (15 + extraPages * 12) : (hasJurisp ? 10 : 3);
 
       try {
         const params = new URLSearchParams({ q });
-        checkedSources.forEach(s => params.append('sources', s));
+        checked.forEach(s => params.append('sources', s));
         const res = await fetch('/cache-check?' + params);
         const data = await res.json();
-        if (data.cached) estimated = 3;
+        if (data.cached) estimated = 2;
       } catch(_) {}
 
-      msg.textContent = estimated <= 3
-        ? 'Se încarcă din cache...'
-        : 'Se caută... (~' + estimated + ' secunde)';
-
+      const fill = document.getElementById('progress-fill');
+      const msg = document.getElementById('loading-msg');
+      msg.textContent = estimated <= 2 ? 'Se încarcă din cache...' : `Se caută... (~${estimated}s)`;
       let elapsed = 0;
-      setInterval(function() {
+      setInterval(() => {
         elapsed += 0.5;
         fill.style.width = Math.min(95, (elapsed / estimated) * 100) + '%';
-        if (estimated > 3) {
+        if (estimated > 2) {
           const rem = Math.max(0, Math.round(estimated - elapsed));
-          msg.textContent = rem > 0
-            ? 'Se caută... (~' + rem + ' secunde rămase)'
-            : 'Se procesează răspunsul...';
+          msg.textContent = rem > 0 ? `Se caută... (~${rem}s rămase)` : 'Se procesează...';
         }
       }, 500);
-
       form.submit();
     });
 
-    document.querySelectorAll('a[href*="refresh=1"]').forEach(function(link) {
+    // ── Refresh link loading ──
+    document.querySelectorAll('a[href*="refresh=1"]').forEach(link => {
       link.addEventListener('click', function(e) {
         e.preventDefault();
-        const href = this.href;
+        document.getElementById('loading').style.display = 'block';
         const fill = document.getElementById('progress-fill');
         const msg = document.getElementById('loading-msg');
-        document.getElementById('loading').style.display = 'block';
-        const estimated = 30;
-        msg.textContent = 'Se reîmprospătează... (~' + estimated + ' secunde)';
         let elapsed = 0;
-        setInterval(function() {
+        const est = 30;
+        msg.textContent = `Se reîmprospătează... (~${est}s)`;
+        setInterval(() => {
           elapsed += 0.5;
-          fill.style.width = Math.min(95, (elapsed / estimated) * 100) + '%';
-          const rem = Math.max(0, Math.round(estimated - elapsed));
-          msg.textContent = rem > 0
-            ? 'Se reîmprospătează... (~' + rem + ' secunde rămase)'
-            : 'Se procesează răspunsul...';
+          fill.style.width = Math.min(95, (elapsed / est) * 100) + '%';
+          const rem = Math.max(0, Math.round(est - elapsed));
+          msg.textContent = rem > 0 ? `Se reîmprospătează... (~${rem}s rămase)` : 'Se procesează...';
         }, 500);
-        window.location.href = href;
+        window.location.href = this.href;
       });
     });
   </script>

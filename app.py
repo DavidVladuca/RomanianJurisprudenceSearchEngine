@@ -69,24 +69,31 @@ def _fetch_source(source: str, query: str, max_results: int) -> list[dict]:
     return []
 
 
-def _search(query: str, sources: list[str], max_results: int, force: bool) -> tuple[list[dict], dict]:
-    """Returns (results, cache_info_per_source)."""
+def _search(query: str, sources: list[str], max_results: int, force: bool) -> tuple[list[dict], str | None, bool]:
+    """Returns (results, oldest_cached_at, is_truncated).
+
+    Cache hit logic:
+    - Use cache if fresh AND (count >= max_results OR previously fetched with >= max_results).
+    - Re-fetch only if user wants more than what was fetched before.
+    """
     cached_results = {}
     to_fetch = []
     cache_info = {}
 
     for source in sources:
         if not force:
-            results, fetched_at = get_cached(query, source)
-            if results is not None and len(results) >= max_results:
-                cached_results[source] = (results[:max_results], fetched_at)
-                cache_info[source] = fetched_at
-                continue
+            results, fetched_at, fetched_max = get_cached(query, source)
+            if results is not None:
+                # Use cache if we have enough results, OR if we already fetched
+                # with this max (fewer results = that's all the source has)
+                if len(results) >= max_results or (fetched_max is not None and fetched_max >= max_results):
+                    cached_results[source] = (results[:max_results], fetched_at)
+                    cache_info[source] = fetched_at
+                    continue
         if force:
             invalidate(query, source)
         to_fetch.append(source)
 
-    # Fetch uncached sources in parallel
     fetched = {}
     if to_fetch:
         with ThreadPoolExecutor(max_workers=len(to_fetch)) as ex:
@@ -95,9 +102,9 @@ def _search(query: str, sources: list[str], max_results: int, force: bool) -> tu
                 source = future_to_source[future]
                 try:
                     results = future.result()
-                    save_results(query, source, results)
+                    save_results(query, source, results, requested_max=max_results)
                     fetched[source] = (results, None)
-                except Exception as e:
+                except Exception:
                     fetched[source] = ([], None)
 
     all_results = []
@@ -110,14 +117,16 @@ def _search(query: str, sources: list[str], max_results: int, force: bool) -> tu
     all_results.sort(key=lambda d: d.get("data", ""), reverse=True)
     all_results = _dedup(all_results)[:max_results]
 
-    oldest_cache = None
-    for source in sources:
-        if source in cache_info:
-            ts = cache_info[source]
-            if oldest_cache is None or ts < oldest_cache:
-                oldest_cache = ts
+    # Truncated = served (at least partly) from cache and got fewer than requested
+    served_from_cache = bool(cached_results)
+    is_truncated = served_from_cache and len(all_results) < max_results
 
-    return all_results, oldest_cache
+    oldest_cache = None
+    for ts in cache_info.values():
+        if oldest_cache is None or ts < oldest_cache:
+            oldest_cache = ts
+
+    return all_results, oldest_cache, is_truncated
 
 
 @app.route("/cache-check")
@@ -136,7 +145,7 @@ def index():
     max_results = _get_max_results()
     sources = _get_sources()
     return render_template("index.html", query="", results=[], total=0,
-                           error=None, cached_at=None, recent=recent,
+                           error=None, cached_at=None, is_truncated=False, recent=recent,
                            max_results=max_results, result_options=RESULT_OPTIONS,
                            sources=sources, all_sources=ALL_SOURCES)
 
@@ -166,7 +175,7 @@ def cauta():
     if not query:
         resp = make_response(render_template(
             "index.html", query="", results=[], total=0,
-            error=None, cached_at=None, recent=recent,
+            error=None, cached_at=None, is_truncated=False, recent=recent,
             max_results=max_results, result_options=RESULT_OPTIONS,
             sources=sources, all_sources=ALL_SOURCES
         ))
@@ -175,11 +184,12 @@ def cauta():
         return resp
 
     try:
-        results, cached_at = _search(query, sources, max_results, force)
+        results, cached_at, is_truncated = _search(query, sources, max_results, force)
         recent = get_recent_searches()
         resp = make_response(render_template(
             "index.html", query=query, results=results,
             total=len(results), error=None, cached_at=cached_at,
+            is_truncated=is_truncated,
             recent=recent, max_results=max_results, result_options=RESULT_OPTIONS,
             sources=sources, all_sources=ALL_SOURCES
         ))
@@ -189,7 +199,7 @@ def cauta():
     except Exception as e:
         resp = make_response(render_template(
             "index.html", query=query, results=[], total=0,
-            error=str(e), cached_at=None, recent=recent,
+            error=str(e), cached_at=None, is_truncated=False, recent=recent,
             max_results=max_results, result_options=RESULT_OPTIONS,
             sources=sources, all_sources=ALL_SOURCES
         ))

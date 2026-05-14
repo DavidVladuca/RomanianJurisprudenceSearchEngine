@@ -21,6 +21,7 @@ def init_db():
                 source TEXT NOT NULL,
                 fetched_at TEXT NOT NULL,
                 result_count INTEGER NOT NULL,
+                requested_max INTEGER NOT NULL DEFAULT 20,
                 PRIMARY KEY (query, source)
             )
         """)
@@ -33,7 +34,6 @@ def init_db():
                 PRIMARY KEY (query, source, url_sursa)
             )
         """)
-        # Recent searches view — one row per query showing all sources searched
         conn.execute("""
             CREATE TABLE IF NOT EXISTS recent_queries (
                 query TEXT PRIMARY KEY,
@@ -42,33 +42,34 @@ def init_db():
         """)
 
 
-def get_cached(query: str, source: str) -> tuple[list[dict] | None, str | None]:
+def get_cached(query: str, source: str) -> tuple[list[dict] | None, str | None, int | None]:
+    """Returns (results, fetched_at, requested_max). All None if not cached or stale."""
     with _connect() as conn:
         row = conn.execute(
-            "SELECT fetched_at FROM searches WHERE query=? AND source=?",
+            "SELECT fetched_at, requested_max FROM searches WHERE query=? AND source=?",
             (query, source)
         ).fetchone()
         if not row:
-            return None, None
+            return None, None, None
 
         fetched_at = datetime.fromisoformat(row["fetched_at"])
         if datetime.utcnow() - fetched_at > timedelta(hours=CACHE_TTL_HOURS):
-            return None, None
+            return None, None, None
 
         rows = conn.execute(
             "SELECT doc_json FROM results WHERE query=? AND source=? ORDER BY rowid",
             (query, source)
         ).fetchall()
-        return [json.loads(r["doc_json"]) for r in rows], row["fetched_at"]
+        return [json.loads(r["doc_json"]) for r in rows], row["fetched_at"], row["requested_max"]
 
 
-def save_results(query: str, source: str, results: list[dict]):
+def save_results(query: str, source: str, results: list[dict], requested_max: int):
     now = datetime.utcnow().isoformat()
     with _connect() as conn:
         conn.execute("DELETE FROM results WHERE query=? AND source=?", (query, source))
         conn.execute(
-            "INSERT OR REPLACE INTO searches (query, source, fetched_at, result_count) VALUES (?,?,?,?)",
-            (query, source, now, len(results))
+            "INSERT OR REPLACE INTO searches (query, source, fetched_at, result_count, requested_max) VALUES (?,?,?,?,?)",
+            (query, source, now, len(results), requested_max)
         )
         for doc in results:
             conn.execute(
@@ -111,15 +112,12 @@ def invalidate(query: str, source: str | None = None):
 
 
 def _migrate():
-    """Drop and recreate all tables if schema is outdated."""
     with _connect() as conn:
         try:
-            conn.execute("SELECT source FROM searches LIMIT 1")
+            conn.execute("SELECT source, requested_max FROM searches LIMIT 1")
             conn.execute("SELECT source FROM results LIMIT 1")
-            # Schema is current
             init_db()
         except Exception:
-            # Old schema — drop everything and start fresh
             conn.execute("DROP TABLE IF EXISTS searches")
             conn.execute("DROP TABLE IF EXISTS results")
             conn.execute("DROP TABLE IF EXISTS recent_queries")
