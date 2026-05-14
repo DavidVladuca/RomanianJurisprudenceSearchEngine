@@ -75,6 +75,7 @@
     }
     .badge-rejust { background: #e8eaf6; color: #3949ab; }
     .badge-jurisp { background: #e8f5e9; color: #2e7d32; }
+    .badge-portal { background: #fff3e0; color: #e65100; }
     .card-meta { font-size: 0.85rem; color: #555; margin-bottom: 4px; }
     .card-excerpt {
       font-size: 0.85rem; color: #444; font-style: italic;
@@ -157,6 +158,8 @@
               <span class="badge badge-rejust">rejust.ro</span>
             {% elif doc.sursa == "jurisprudenta.com" %}
               <span class="badge badge-jurisp">jurisprudenta.com</span>
+            {% elif doc.sursa == "portal.just.ro" %}
+              <span class="badge badge-portal">portal.just.ro</span>
             {% endif %}
           </div>
           {% if doc.tip_document %}
@@ -197,7 +200,8 @@
       document.getElementById('loading').style.display = 'block';
 
       const extraPages = Math.max(0, Math.ceil((maxR - 20) / 20));
-      let estimated = hasRejust ? (15 + extraPages * 12) : 5;
+      const hasJurisp = checkedSources.includes('jurisprudenta.com');
+      let estimated = hasRejust ? (15 + extraPages * 12) : (hasJurisp ? 10 : 3);
 
       try {
         const params = new URLSearchParams({ q });

@@ -5,11 +5,12 @@ from markupsafe import Markup, escape
 from flask import Flask, render_template, request, jsonify, make_response
 from rejust_scraper import search_rejust
 from jurisprudenta_scraper import search_jurisprudenta
+from portal_just_scraper import search_portal_just
 from cache import get_cached, save_results, get_recent_searches, invalidate
 
 app = Flask(__name__)
 
-ALL_SOURCES = ["rejust.ro", "jurisprudenta.com"]
+ALL_SOURCES = ["rejust.ro", "jurisprudenta.com", "portal.just.ro"]
 DEFAULT_MAX_RESULTS = 20
 RESULT_OPTIONS = [20, 40, 60, 100]
 
@@ -63,6 +64,8 @@ def _fetch_source(source: str, query: str, max_results: int) -> list[dict]:
         return search_rejust(query, max_results=max_results)
     elif source == "jurisprudenta.com":
         return search_jurisprudenta(query, max_results=max_results)
+    elif source == "portal.just.ro":
+        return search_portal_just(query, max_results=max_results)
     return []
 
 
@@ -105,7 +108,7 @@ def _search(query: str, sources: list[str], max_results: int, force: bool) -> tu
             all_results.extend(fetched[source][0])
 
     all_results.sort(key=lambda d: d.get("data", ""), reverse=True)
-    all_results = _dedup(all_results)
+    all_results = _dedup(all_results)[:max_results]
 
     oldest_cache = None
     for source in sources:
