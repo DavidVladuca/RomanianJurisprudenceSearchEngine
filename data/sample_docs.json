@@ -1,0 +1,110 @@
+[
+  {
+    "id": "doc-001",
+    "titlu": "Decizie penală nr. 234/2023 - Condamnare pentru infracțiunea de viol",
+    "instanta": "Curtea de Apel Cluj",
+    "data": "2023-04-12",
+    "cuvinte_cheie": ["viol", "infracțiune sexuală", "condamnare", "penal"],
+    "rezumat": "Inculpatul a fost condamnat la 7 ani închisoare pentru săvârșirea infracțiunii de viol prevăzută de art. 218 Cod Penal. Instanța a reținut că fapta a fost comisă prin constrângere fizică. Apelul declarat de inculpat a fost respins ca nefondat.",
+    "url_sursa": "https://rejust.ro/dosar/100234"
+  },
+  {
+    "id": "doc-002",
+    "titlu": "Sentință penală nr. 89/2022 - Viol asupra unui minor",
+    "instanta": "Judecătoria Sector 1 București",
+    "data": "2022-09-05",
+    "cuvinte_cheie": ["viol", "minor", "infracțiune sexuală", "protecția minorului"],
+    "rezumat": "Instanța a pronunțat condamnarea inculpatului pentru infracțiunea de viol comisă asupra unui minor în vârstă de 14 ani. S-a aplicat circumstanța agravantă prevăzută de lege pentru victimele minore. Pedeapsa aplicată a fost de 10 ani închisoare.",
+    "url_sursa": "https://rejust.ro/dosar/100089"
+  },
+  {
+    "id": "doc-003",
+    "titlu": "Decizie penală nr. 512/2024 - Vătămare corporală gravă în context familial",
+    "instanta": "Înalta Curte de Casație și Justiție",
+    "data": "2024-01-18",
+    "cuvinte_cheie": ["vătămare corporală", "violență domestică", "leziuni grave", "penal"],
+    "rezumat": "Recursul în casație a vizat infracțiunea de vătămare corporală gravă săvârșită în context de violență domestică. Instanța supremă a menținut condamnarea la 3 ani cu suspendare sub supraveghere. S-a dispus și un ordin de protecție pe termen de 2 ani.",
+    "url_sursa": "https://rejust.ro/dosar/100512"
+  },
+  {
+    "id": "doc-004",
+    "titlu": "Sentință penală nr. 301/2023 - Vătămare corporală din culpă în accident rutier",
+    "instanta": "Judecătoria Cluj-Napoca",
+    "data": "2023-11-27",
+    "cuvinte_cheie": ["vătămare corporală", "culpă", "accident rutier", "ITM"],
+    "rezumat": "Inculpatul a produs un accident de circulație prin nerespectarea regulilor de prioritate, cauzând vătămarea corporală a victimei cu un număr de 45 de zile de îngrijiri medicale. Instanța a dispus amânarea aplicării pedepsei. Latura civilă a fost soluționată prin acordarea de daune materiale și morale.",
+    "url_sursa": "https://rejust.ro/dosar/100301"
+  },
+  {
+    "id": "doc-005",
+    "titlu": "Decizie penală nr. 78/2022 - Trafic de persoane în scop de exploatare sexuală",
+    "instanta": "Curtea de Apel Timișoara",
+    "data": "2022-06-14",
+    "cuvinte_cheie": ["trafic de persoane", "exploatare sexuală", "organizație criminală", "penal"],
+    "rezumat": "Dosarul a vizat o rețea de trafic de persoane care recruta tinere din medii vulnerabile cu promisiunea unor locuri de muncă în străinătate. Inculpații au fost condamnați la pedepse între 5 și 12 ani închisoare. Bunurile dobândite din infracțiune au fost confiscate în totalitate.",
+    "url_sursa": "https://rejust.ro/dosar/100078"
+  },
+  {
+    "id": "doc-006",
+    "titlu": "Sentință penală nr. 445/2024 - Trafic de persoane cu victimă minoră",
+    "instanta": "Tribunalul București",
+    "data": "2024-03-22",
+    "cuvinte_cheie": ["trafic de persoane", "minor", "exploatare", "recrutare"],
+    "rezumat": "Inculpatul a recrutat și exploatat o minoră de 16 ani prin amenințare și constrângere psihologică. Fapta constituie infracțiunea de trafic de minori prevăzută de art. 211 Cod Penal. Pedeapsa pronunțată a fost de 8 ani închisoare, fără posibilitate de suspendare.",
+    "url_sursa": "https://rejust.ro/dosar/100445"
+  },
+  {
+    "id": "doc-007",
+    "titlu": "Decizie penală nr. 193/2023 - Trafic de droguri de mare risc",
+    "instanta": "Curtea de Apel București",
+    "data": "2023-07-09",
+    "cuvinte_cheie": ["trafic de droguri", "droguri de mare risc", "cocaină", "deținere în vederea traficării"],
+    "rezumat": "Inculpatul a fost surprins în flagrant transportând 2 kilograme de cocaină destinate distribuției pe piața locală. Instanța de apel a confirmat condamnarea la 6 ani închisoare. S-a dispus confiscarea extinsă a bunurilor inculpatului.",
+    "url_sursa": "https://rejust.ro/dosar/100193"
+  },
+  {
+    "id": "doc-008",
+    "titlu": "Sentință penală nr. 567/2022 - Furt calificat din locuință",
+    "instanta": "Judecătoria Sector 3 București",
+    "data": "2022-12-01",
+    "cuvinte_cheie": ["furt", "furt calificat", "efracție", "locuință"],
+    "rezumat": "Inculpatul a pătruns prin efracție în locuința victimei și a sustras bunuri în valoare de 15.000 de lei. Fapta constituie furt calificat în formă continuată. Pedeapsa aplicată a fost de 2 ani închisoare cu suspendare.",
+    "url_sursa": "https://rejust.ro/dosar/100567"
+  },
+  {
+    "id": "doc-009",
+    "titlu": "Decizie penală nr. 88/2024 - Omor deosebit de grav",
+    "instanta": "Înalta Curte de Casație și Justiție",
+    "data": "2024-06-03",
+    "cuvinte_cheie": ["omor", "omor calificat", "premeditare", "condamnare pe viață"],
+    "rezumat": "Curtea a examinat recursul în casație formulat în cauza privind omorul calificat comis cu premeditare. S-a menținut condamnarea la detențiune pe viață pronunțată de instanțele inferioare. Instanța a reținut că nu există temei legal pentru reducerea pedepsei.",
+    "url_sursa": "https://rejust.ro/dosar/100088"
+  },
+  {
+    "id": "doc-010",
+    "titlu": "Sentință penală nr. 222/2023 - Lipsire de libertate în mod ilegal",
+    "instanta": "Tribunalul Iași",
+    "data": "2023-02-16",
+    "cuvinte_cheie": ["lipsire de libertate", "răpire", "sechestrare", "penal"],
+    "rezumat": "Inculpatul a privat victima de libertate timp de 72 de ore prin imobilizare forțată, solicitând o răscumpărare. Fapta a fost încadrată ca lipsire de libertate în concurs cu șantaj. Pedeapsa totală pronunțată a fost de 5 ani închisoare.",
+    "url_sursa": "https://rejust.ro/dosar/100222"
+  },
+  {
+    "id": "doc-011",
+    "titlu": "Decizie penală nr. 399/2022 - Furt din buzunare în mijloace de transport",
+    "instanta": "Curtea de Apel Craiova",
+    "data": "2022-03-28",
+    "cuvinte_cheie": ["furt", "furt din buzunare", "transport public", "recidivist"],
+    "rezumat": "Apelul a vizat condamnarea unui recidivist pentru furt din buzunare comis în autobuze și tramvaie din municipiu. Curtea a majorat pedeapsa de la 1 an la 2 ani și 6 luni ținând cont de starea de recidivă. S-a dispus executarea pedepsei în regim de detenție.",
+    "url_sursa": "https://rejust.ro/dosar/100399"
+  },
+  {
+    "id": "doc-012",
+    "titlu": "Sentință penală nr. 710/2024 - Trafic de droguri de risc, cannabis",
+    "instanta": "Judecătoria Constanța",
+    "data": "2024-08-15",
+    "cuvinte_cheie": ["trafic de droguri", "cannabis", "droguri de risc", "vânzare"],
+    "rezumat": "Inculpatul a fost reținut în flagrant în timp ce vindea cannabis unor persoane în apropierea unui liceu. Instanța a reținut circumstanța agravantă a vânzării în apropierea instituțiilor de învățământ. S-a pronunțat o pedeapsă de 3 ani și 6 luni închisoare.",
+    "url_sursa": "https://rejust.ro/dosar/100710"
+  }
+]

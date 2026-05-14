@@ -5,7 +5,6 @@ __pycache__/
 .env
 .env.local
 
-data/
 *.sqlite
 *.db
 
@@ -16,3 +15,4 @@ build/
 
 .vscode/
 .claude/settings.local.json
+credentials.json

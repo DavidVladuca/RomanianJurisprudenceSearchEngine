@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Căutare Jurisprudență</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 20px;
+      color: #222;
+      background: #f9f9f9;
+    }
+    h1 { font-size: 1.6rem; margin-bottom: 24px; color: #1a1a4e; }
+    form { display: flex; gap: 8px; margin-bottom: 24px; }
+    input[type="text"] {
+      flex: 1; padding: 10px 14px; font-size: 1rem;
+      border: 1px solid #bbb; border-radius: 4px;
+    }
+    button[type="submit"] {
+      padding: 10px 22px; font-size: 1rem;
+      background: #1a1a4e; color: #fff;
+      border: none; border-radius: 4px; cursor: pointer;
+    }
+    button[type="submit"]:hover { background: #2e2e7a; }
+
+    /* Loading bar */
+    #loading {
+      display: none;
+      margin-bottom: 20px;
+    }
+    #loading p {
+      font-size: 0.9rem; color: #555; margin-bottom: 6px;
+    }
+    .progress-track {
+      background: #ddd; border-radius: 4px; height: 10px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: #1a1a4e;
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    .total { font-size: 0.95rem; margin-bottom: 12px; color: #555; }
+    .error { color: #c00; font-size: 0.95rem; margin-bottom: 12px; }
+    .no-results { color: #555; font-size: 0.95rem; }
+    .card {
+      background: #fff; border: 1px solid #ddd; border-radius: 6px;
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .card-title { font-weight: bold; font-size: 1rem; margin-bottom: 6px; }
+    .card-title a { color: #1a1a4e; text-decoration: none; }
+    .card-title a:hover { text-decoration: underline; }
+    .card-meta { font-size: 0.85rem; color: #555; margin-bottom: 4px; }
+    .card-excerpt {
+      font-size: 0.85rem; color: #444;
+      font-style: italic; margin-top: 8px;
+      border-left: 3px solid #ccc; padding-left: 10px;
+    }
+    .card-link { font-size: 0.85rem; margin-top: 8px; }
+    .card-link a { color: #1a1a4e; }
+    mark {
+      background: #fff176;
+      padding: 0 1px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Căutare Jurisprudență</h1>
+
+  <form action="/cauta" method="get" id="search-form">
+    <input type="text" name="q" value="{{ query }}"
+      placeholder="Introduceți un termen (ex: viol, furt...)" autofocus>
+    <button type="submit">Caută</button>
+  </form>
+
+  <div id="loading">
+    <p id="loading-msg">Se caută... (~30 secunde)</p>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  {% if error %}
+    <p class="error">Eroare la căutare: {{ error }}</p>
+  {% elif query %}
+    {% if results %}
+      <p class="total">{{ total }} rezultate găsite pentru &laquo;{{ query }}&raquo;</p>
+      {% for doc in results %}
+      <div class="card">
+        <div class="card-title">
+          <a href="{{ doc.url_sursa }}" target="_blank">{{ doc.titlu | highlight(query) }}</a>
+        </div>
+        {% if doc.obiect %}
+          <div class="card-meta">Obiect: {{ doc.obiect | highlight(query) }}</div>
+        {% endif %}
+        {% if doc.stadiu %}
+          <div class="card-meta">Stadiu: {{ doc.stadiu }}{% if doc.solutie %} &mdash; {{ doc.solutie }}{% endif %}</div>
+        {% endif %}
+        {% if doc.rezumat %}
+          <div class="card-excerpt">{{ doc.rezumat | highlight(query) }}</div>
+        {% endif %}
+        <div class="card-link"><a href="{{ doc.url_sursa }}" target="_blank">Deschide sursa &rarr;</a></div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="no-results">Nu s-au găsit rezultate pentru &laquo;{{ query }}&raquo;.</p>
+    {% endif %}
+  {% endif %}
+
+  <script>
+    const ESTIMATED_SECONDS = 30;
+
+    document.getElementById('search-form').addEventListener('submit', function () {
+      document.getElementById('loading').style.display = 'block';
+
+      const fill = document.getElementById('progress-fill');
+      const msg = document.getElementById('loading-msg');
+      let elapsed = 0;
+
+      const interval = setInterval(function () {
+        elapsed += 0.5;
+        const pct = Math.min(95, (elapsed / ESTIMATED_SECONDS) * 100);
+        fill.style.width = pct + '%';
+
+        const remaining = Math.max(0, Math.round(ESTIMATED_SECONDS - elapsed));
+        if (remaining > 0) {
+          msg.textContent = 'Se caută... (~' + remaining + ' secunde rămase)';
+        } else {
+          msg.textContent = 'Se procesează răspunsul...';
+        }
+      }, 500);
+    });
+  </script>
+</body>
+</html>
