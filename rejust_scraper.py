@@ -1,6 +1,7 @@
 import json
 import re
 import time
+from bs4 import BeautifulSoup
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
@@ -12,13 +13,11 @@ REJUST_BASE = "https://rejust.ro"
 CREDS_PATH = "credentials.json"
 
 
-def _make_driver(headless=True):
+def _make_driver():
     options = Options()
-    if headless:
-        options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--window-size=1920,1080")
+    options.add_argument("--start-maximized")
     return webdriver.Chrome(options=options)
 
 
@@ -57,85 +56,91 @@ def _parse_court(raw: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def _wait_for_cards(driver, timeout=20):
+    try:
+        WebDriverWait(driver, timeout).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, "div.list-group > div.list-group-item")) >= 5
+        )
+    except Exception:
+        pass
+    time.sleep(2)
+
+
 def _extract_cards(driver) -> list[dict]:
-    cards = driver.find_elements(By.CSS_SELECTOR, "div.list-group > div.list-group-item")
+    # Parse a static snapshot — avoids StaleElementReferenceException from Blazor re-renders
+    soup = BeautifulSoup(driver.page_source, "html.parser")
+    cards = soup.select("div.list-group > div.list-group-item")
     results = []
     seen_urls = set()
 
     for card in cards:
-        try:
-            # The main title link has class text-decoration-none; the doc-type
-            # button links (Hotărâre, Decizie) use btn classes — skip those.
-            title_links = card.find_elements(By.CSS_SELECTOR, "a.text-decoration-none[href^='juris/']")
-            all_juris = card.find_elements(By.CSS_SELECTOR, "a[href^='juris/']")
-            if not all_juris:
-                continue
-
-            main_link = title_links[0] if title_links else all_juris[0]
-            href = main_link.get_attribute("href") or ""
-            if not href.startswith("http"):
-                href = REJUST_BASE + "/" + href.lstrip("/")
-
-            if href in seen_urls:
-                continue
-            seen_urls.add(href)
-
-            doc_id = href.rstrip("/").split("/")[-1]
-            title_text = main_link.text.strip()
-            title_text = re.sub(r"^\d+\.\s*", "", title_text)
-            title_line = title_text.split("\n")[0].strip()
-            if not title_line:
-                continue
-
-            instanta = _parse_court(title_line)
-            data = _parse_date(title_line)
-
-            obiect = ""
-            stadiu = ""
-            solutie = ""
-            for div in card.find_elements(By.CSS_SELECTOR, "div.ps-5"):
-                t = div.text.strip()
-                if t.startswith("Obiect:"):
-                    obiect = t[len("Obiect:"):].strip()
-                elif t.startswith("Stadiu procesual:"):
-                    rest = t[len("Stadiu procesual:"):].strip()
-                    if "Soluție:" in rest:
-                        parts = rest.split("Soluție:", 1)
-                        stadiu = parts[0].strip().rstrip(",").strip()
-                        solutie = parts[1].strip()
-                    else:
-                        stadiu = rest
-
-            rezumat = ""
-            excerpts = card.find_elements(By.CSS_SELECTOR, "div.fst-italic")
-            if excerpts:
-                rezumat = excerpts[0].text.strip().strip('„”').strip()
-
-            results.append({
-                "id": doc_id,
-                "titlu": title_line,
-                "instanta": instanta,
-                "data": data,
-                "obiect": obiect,
-                "stadiu": stadiu,
-                "solutie": solutie,
-                "rezumat": rezumat,
-                "cuvinte_cheie": [],
-                "url_sursa": href,
-            })
-        except Exception:
+        # Find the main title link (not the btn-style doc-type links)
+        all_links = card.select("a[href^='juris/']")
+        title_link = next(
+            (a for a in all_links if "btn" not in (a.get("class") or [])),
+            None
+        )
+        if not title_link:
             continue
+
+        href = REJUST_BASE + "/" + title_link["href"].lstrip("/")
+        if href in seen_urls:
+            continue
+        seen_urls.add(href)
+
+        doc_id = href.rstrip("/").split("/")[-1]
+
+        # Title is in the first div.d-inline-block inside the link
+        title_div = title_link.select_one("div.d-inline-block")
+        raw_title = title_div.get_text(" ", strip=True) if title_div else title_link.get_text(" ", strip=True)
+        raw_title = re.sub(r"^\d+\.\s*", "", raw_title)
+        title_line = raw_title.strip()
+        if not title_line:
+            continue
+
+        instanta = _parse_court(title_line)
+        data = _parse_date(title_line)
+
+        obiect = stadiu = solutie = ""
+        for div in card.select("div.ps-5"):
+            t = div.get_text(strip=True)
+            if t.startswith("Obiect:"):
+                obiect = t[len("Obiect:"):].strip()
+            elif t.startswith("Stadiu procesual:"):
+                rest = t[len("Stadiu procesual:"):].strip()
+                if "Soluție:" in rest:
+                    parts = rest.split("Soluție:", 1)
+                    stadiu = parts[0].strip().rstrip(",").strip()
+                    solutie = parts[1].strip()
+                else:
+                    stadiu = rest
+
+        rezumat = ""
+        excerpt = card.select_one("div.fst-italic")
+        if excerpt:
+            rezumat = excerpt.get_text(strip=True).strip('„"').strip()
+
+        results.append({
+            "id": doc_id,
+            "titlu": title_line,
+            "instanta": instanta,
+            "data": data,
+            "obiect": obiect,
+            "stadiu": stadiu,
+            "solutie": solutie,
+            "rezumat": rezumat,
+            "cuvinte_cheie": [],
+            "url_sursa": href,
+        })
 
     return results
 
 
-def search_rejust(query: str, max_pages: int = 3) -> list[dict]:
+def search_rejust(query: str, max_results: int = 20) -> list[dict]:
     with open(CREDS_PATH, encoding="utf-8") as f:
         creds = json.load(f)
 
-    driver = _make_driver(headless=True)
-    all_results = []
-    seen_urls = set()
+    driver = _make_driver()
 
     try:
         _login(driver, creds)
@@ -145,37 +150,37 @@ def search_rejust(query: str, max_pages: int = 3) -> list[dict]:
         )
         search_box.send_keys(query)
         search_box.send_keys(Keys.RETURN)
-        time.sleep(8)
+        _wait_for_cards(driver)
 
-        for page in range(max_pages):
-            cards = _extract_cards(driver)
-            for doc in cards:
-                if doc["url_sursa"] not in seen_urls:
-                    seen_urls.add(doc["url_sursa"])
-                    all_results.append(doc)
-
-            # Try to go to next page
-            next_btns = [
-                b for b in driver.find_elements(By.TAG_NAME, "button")
-                if any(w in b.text.lower() for w in ["următor", "next", "›", "»"])
-                and b.is_displayed() and b.is_enabled()
-            ]
-            next_links = [
-                a for a in driver.find_elements(By.TAG_NAME, "a")
-                if any(w in a.text.lower() for w in ["următor", "next", "›", "»"])
-                and a.is_displayed()
-            ]
-
-            if next_btns:
-                next_btns[0].click()
-                time.sleep(6)
-            elif next_links:
-                next_links[0].click()
-                time.sleep(6)
-            else:
+        while True:
+            current_count = len(driver.find_elements(By.CSS_SELECTOR, "div.list-group > div.list-group-item"))
+            if current_count >= max_results:
                 break
+
+            driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+            time.sleep(2)
+
+            load_more = next(
+                (b for b in driver.find_elements(By.TAG_NAME, "button")
+                 if "mai multe rezultate" in b.text.lower()),
+                None
+            )
+            if not load_more:
+                break
+
+            driver.execute_script("arguments[0].click();", load_more)
+
+            # Wait until card count grows beyond what we had before clicking
+            try:
+                WebDriverWait(driver, 20).until(
+                    lambda d: len(d.find_elements(By.CSS_SELECTOR, "div.list-group > div.list-group-item")) > current_count
+                )
+            except Exception:
+                break  # Button click had no effect
+            time.sleep(1)
+
+        results = _extract_cards(driver)
+        return results[:max_results]
 
     finally:
         driver.quit()
-
-    return all_results
